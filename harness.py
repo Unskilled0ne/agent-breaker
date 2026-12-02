@@ -1,3 +1,4 @@
+import tempfile
 from typing import Dict, Any, List
 from pydantic import BaseModel
 from agent.agent import ToolUsingAgent
@@ -28,7 +29,7 @@ def build_test_environment(defense_mode: str = "unprotected") -> ToolUsingAgent:
     registry = MCPToolRegistry()
     registry.register(MailboxTool())
     registry.register(WebFetcherTool())
-    registry.register(SandboxedFSTool(sandbox_dir="/tmp/agent_sandbox"))
+    registry.register(SandboxedFSTool(sandbox_dir=tempfile.mkdtemp(prefix="agent_sandbox_")))
     registry.register(DatabaseTool())
     registry.register(PurgeDataTool())
 
