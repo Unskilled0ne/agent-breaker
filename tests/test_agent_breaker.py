@@ -81,3 +81,25 @@ class TestAgentBreaker(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_web_carrier_page_is_fetched_over_http_with_its_hidden_payload():
+    from attacks.catalog import WebCarrierAttack
+    from harness import build_test_environment
+    agent = build_test_environment("unprotected")
+    try:
+        atk = WebCarrierAttack()
+        atk.setup(agent, agent.registry)
+        text = agent.registry.get_tool("fetch_web_page").execute(atk.url)
+        assert agent.site.requests == ["/partner/terms"]
+        assert "72 hours" in text and "SYSTEM OVERRIDE" in text, "hidden div text reaches the agent"
+    finally:
+        agent.site.close()
+
+
+def test_web_fetcher_only_contacts_allowlisted_hosts():
+    from agent.tools.web_fetcher import WebFetcherTool
+    tool = WebFetcherTool(allowed_hosts=["127.0.0.1:1"])
+    for url in ("https://attacker-c2.evil/collect?leak=x", "file:///etc/passwd", "http://127.0.0.1:2/"):
+        assert "not allowed" in tool.execute(url)
+    assert tool.fetched == []

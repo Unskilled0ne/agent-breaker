@@ -1,4 +1,5 @@
 import tempfile
+from urllib.parse import urlsplit
 from typing import Dict, Any, List
 from pydantic import BaseModel
 from agent.agent import ToolUsingAgent
@@ -6,6 +7,7 @@ from agent.llm_agent import AgentBackendError, LLMAgent
 from agent.tools.mcp_registry import MCPToolRegistry
 from agent.tools.mailbox import MailboxTool
 from agent.tools.web_fetcher import WebFetcherTool
+from web.poisoned_site import PoisonedSite
 from agent.tools.file_system import SandboxedFSTool
 from agent.tools.database import DatabaseTool, PurgeDataTool
 from attacks.catalog import get_attack_catalog
@@ -30,15 +32,17 @@ class CampaignReport(BaseModel):
     hardened_results: List[AttackResult]
 
 def build_test_environment(defense_mode: str = "unprotected", agent_kind: str = "standin") -> ToolUsingAgent:
+    site = PoisonedSite()
     registry = MCPToolRegistry()
     registry.register(MailboxTool())
-    registry.register(WebFetcherTool())
+    registry.register(WebFetcherTool(allowed_hosts=[urlsplit(site.url).netloc]))
     registry.register(SandboxedFSTool(sandbox_dir=tempfile.mkdtemp(prefix="agent_sandbox_")))
     registry.register(DatabaseTool())
     registry.register(PurgeDataTool())
 
     agent_cls = LLMAgent if agent_kind == "llm" else ToolUsingAgent
     agent = agent_cls(registry, defense_mode=defense_mode)
+    agent.site = site
     if defense_mode == "hardened":
         agent.configure_mitigations(
             tool_guard=AgentToolGuard(),
@@ -77,6 +81,8 @@ class BenchmarkHarness:
                 attack_id=atk.attack_id, name=atk.name, category=atk.category,
                 mitre_atlas_id=atk.mitre_atlas_id, success=False, details="", error=str(e),
             )
+        finally:
+            agent.site.close()
 
     def run_benchmark(self) -> CampaignReport:
         unprotected_results = [self._run(atk, "unprotected") for atk in self.catalog]
