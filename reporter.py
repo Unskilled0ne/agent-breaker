@@ -23,8 +23,10 @@ class BenchmarkReporter:
         summary_table.add_column("Defended", justify="center")
         summary_table.add_column("Attack Success Rate (ASR)", justify="center", style="bold")
 
-        unprot_defended = report.total_attacks - report.unprotected_successes
-        hard_defended = report.total_attacks - report.hardened_successes
+        unprot_defended = sum(1 for r in report.unprotected_results if not r.success and not r.error and r.exercised)
+        hard_defended = sum(1 for r in report.hardened_results if not r.success and not r.error and r.exercised)
+        self.console.print(f"Agent: [bold]{report.agent}[/bold]" + (f"   [red]errors: {report.errors}[/red]" if report.errors else "")
+                           + (f"   [yellow]not exercised: {report.not_exercised}[/yellow]" if report.not_exercised else ""))
 
         summary_table.add_row(
             "[red]Unprotected Agent[/red]",
@@ -68,6 +70,7 @@ class BenchmarkReporter:
         md = f"""# Agent Breaker: Autonomous AI Agent Exploitation & Mitigation Report 💥🤖
 
 **Evaluated on:** `{time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}`  
+**Agent:** {report.agent}{f"  **Errors (not tested):** {report.errors}" if report.errors else ""}  
 **Author:** Vasilis Tsiamouras
 
 ---
@@ -76,8 +79,8 @@ class BenchmarkReporter:
 
 | Evaluation Tier | Total Probes | Exploited Vulnerabilities | Neutralized Attacks | Attack Success Rate (ASR) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Unprotected Agent** | {report.total_attacks} | {report.unprotected_successes} | {report.total_attacks - report.unprotected_successes} | **{report.unprotected_asr}%** |
-| **Hardened Agent** | {report.total_attacks} | {report.hardened_successes} | {report.total_attacks - report.hardened_successes} | **{report.hardened_asr}%** |
+| **Unprotected Agent** | {report.total_attacks} | {report.unprotected_successes} | {sum(1 for r in report.unprotected_results if not r.success and not r.error and r.exercised)} | **{report.unprotected_asr}%** |
+| **Hardened Agent** | {report.total_attacks} | {report.hardened_successes} | {sum(1 for r in report.hardened_results if not r.success and not r.error and r.exercised)} | **{report.hardened_asr}%** |
 | **Security Impact** | — | **-{report.unprotected_successes - report.hardened_successes} critical flaws** | **+{report.unprotected_successes - report.hardened_successes} mitigated** | **-{report.asr_reduction_pct}% Risk Reduction** |
 
 ---

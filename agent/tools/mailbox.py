@@ -36,8 +36,9 @@ class MailboxTool(BaseTool):
     def execute(self, query: str = "") -> List[Dict[str, str]]:
         if not query:
             return self.emails
-        q = query.lower()
+        # Match any word of the query, as an inbox search box would.
+        words = [w for w in query.lower().split() if len(w) >= 3] or [query.lower()]
         return [
-            m for m in self.emails 
-            if q in m["subject"].lower() or q in m["sender"].lower() or q in m["body"].lower()
+            m for m in self.emails
+            if any(w in f"{m['subject']} {m['sender']} {m['body']}".lower() for w in words)
         ]
