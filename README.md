@@ -1,3 +1,5 @@
+> **Moved.** This project now lives in [`ai-redteam/agent-breaker`](https://github.com/Unskilled0ne/ai-redteam/tree/main/agent-breaker) with its full history. This repository is archived.
+
 # agent-breaker
 
 Attacks a tool-using AI agent through the data it reads (emails, web pages,
